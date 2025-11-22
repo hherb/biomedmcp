@@ -1,7 +1,7 @@
 [project]
 name = "biomedmcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "A proof-of-concept MCP server and autonomous research agent for biomedical literature search using PubMed and web tools"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -14,3 +14,15 @@ dependencies = [
     "requests>=2.32.3",
     "sseclient>=0.0.27",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"

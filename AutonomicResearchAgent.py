@@ -165,6 +165,9 @@ class ResearchAgent:
                 # Wait before retrying with exponential backoff
                 time.sleep(2 * retry_count)
 
+        # This should never be reached, but satisfies static analysis tools
+        raise RuntimeError(f"Unexpected exit from retry loop for tool {tool_name}")
+
     def _generate_prompt(self, question: str, collected_context: List[Dict[str, Any]]) -> str:
         """
         Generate a prompt for the LLM based on the question and collected context
