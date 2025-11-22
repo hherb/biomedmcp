@@ -35,7 +35,7 @@ def run_example_queries(client, client_type: str):
     )
     
     if result["status"] == "success":
-        articles = result["response"].get("articles", [])
+        articles = result["response"].get("results", [])
         print(f"Found {len(articles)} articles:")
         for article in articles:
             print(f"- {article.get('title', 'No title')} (PMID: {article.get('pmid', 'N/A')})")

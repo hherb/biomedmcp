@@ -1,7 +1,7 @@
 [project]
 name = "biomedmcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "A proof-of-concept MCP server and autonomous research agent for biomedical literature search using PubMed and web tools"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

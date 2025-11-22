@@ -14,7 +14,7 @@ class ContextItem:
     id: str
     source: str
     content: str
-    summary : str=None
+    summary: str = None
     metadata: dict = None
     def __post_init__(self):
         if self.metadata is None:

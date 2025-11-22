@@ -6,17 +6,11 @@ Supports both network mode (via Flask) and local mode (via stdin/stdout)
 
 import os
 import json
-import requests
-import re
-import time
 import traceback
 import uuid
 import sys
 import select
-from bs4 import BeautifulSoup
 from flask import Flask, request, jsonify
-from urllib.parse import quote_plus, urlparse
-import xml.etree.ElementTree as ET
 from datetime import datetime
 import logging
 from typing import List, Dict, Any, Optional, Union, Literal
@@ -624,6 +618,7 @@ def handle_local_jsonrpc():
         while True:
             # Check if we have data on stdin without blocking
             if select.select([sys.stdin], [], [], 0.1)[0]:
+                request_data = None  # Initialize to avoid potential unbound variable
                 try:
                     # Read a line from stdin
                     line = sys.stdin.readline()
