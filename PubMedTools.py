@@ -6,8 +6,10 @@ import os
 import json
 import requests
 import logging
+import time
+import threading
 import xml.etree.ElementTree as ET
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 # Configure logging
 logger = logging.getLogger('mcp-server')
@@ -18,10 +20,67 @@ PUBMED_SEARCH_URL = f"{PUBMED_BASE_URL}/esearch.fcgi"
 PUBMED_FETCH_URL = f"{PUBMED_BASE_URL}/efetch.fcgi"
 PUBMED_SUMMARY_URL = f"{PUBMED_BASE_URL}/esummary.fcgi"
 
+
+class RateLimiter:
+    """
+    Simple rate limiter for API requests.
+
+    NCBI/PubMed rate limits:
+    - Without API key: 3 requests per second
+    - With API key: 10 requests per second
+    """
+
+    def __init__(self, requests_per_second: float = 3.0):
+        """
+        Initialize the rate limiter.
+
+        Args:
+            requests_per_second: Maximum number of requests allowed per second
+        """
+        self.requests_per_second = requests_per_second
+        self.min_interval = 1.0 / requests_per_second
+        self.last_request_time = 0.0
+        self._lock = threading.Lock()
+
+    def wait(self) -> None:
+        """
+        Wait if necessary to respect the rate limit.
+
+        This method blocks until enough time has passed since the last request.
+        """
+        with self._lock:
+            current_time = time.time()
+            time_since_last = current_time - self.last_request_time
+
+            if time_since_last < self.min_interval:
+                sleep_time = self.min_interval - time_since_last
+                logger.debug(f"Rate limiting: sleeping for {sleep_time:.3f}s")
+                time.sleep(sleep_time)
+
+            self.last_request_time = time.time()
+
+
 class PubMedSearchTool:
-    def __init__(self, api_key=None):
+    """Tool for searching PubMed and retrieving article information."""
+
+    # Default rate limits per NCBI guidelines
+    DEFAULT_RATE_NO_KEY = 3.0  # requests per second without API key
+    DEFAULT_RATE_WITH_KEY = 10.0  # requests per second with API key
+
+    def __init__(self, api_key: Optional[str] = None):
+        """
+        Initialize the PubMed search tool.
+
+        Args:
+            api_key: Optional NCBI API key for higher rate limits
+        """
         self.api_key = api_key
         self.params = {"api_key": api_key} if api_key else {}
+
+        # Configure rate limiter based on whether we have an API key
+        rate = self.DEFAULT_RATE_WITH_KEY if api_key else self.DEFAULT_RATE_NO_KEY
+        self._rate_limiter = RateLimiter(requests_per_second=rate)
+        logger.info(f"PubMed rate limit set to {rate} requests/second")
         
     def search(self, query, max_results=10, sort="relevance"):
         """
@@ -58,6 +117,7 @@ class PubMedSearchTool:
         
         # Execute search to get PMIDs
         try:
+            self._rate_limiter.wait()
             response = requests.get(PUBMED_SEARCH_URL, params=search_params)
             response.raise_for_status()
             search_data = response.json()
@@ -83,7 +143,12 @@ class PubMedSearchTool:
             
         except requests.exceptions.RequestException as e:
             logger.error(f"PubMed search request failed: {str(e)}")
-            return {"status": "error", "message": f"PubMed search request failed: {str(e)}"}
+            logger.error(f"Query was: {query}")
+            return {
+                "status": "error",
+                "message": f"PubMed search request failed: {str(e)}. "
+                           f"Check network connectivity and try again."
+            }
         except json.JSONDecodeError:
             logger.error(f"Failed to parse PubMed response as JSON")
             return {"status": "error", "message": "Failed to parse PubMed response"}
@@ -115,6 +180,7 @@ class PubMedSearchTool:
         }
         
         try:
+            self._rate_limiter.wait()
             response = requests.get(PUBMED_SUMMARY_URL, params=summary_params)
             response.raise_for_status()
             
@@ -187,6 +253,7 @@ class PubMedSearchTool:
         }
         
         try:
+            self._rate_limiter.wait()
             response = requests.get(PUBMED_FETCH_URL, params=abstract_params)
             response.raise_for_status()
             

@@ -118,3 +118,140 @@ flowchart TD
 ![queryflow](https://github.com/user-attachments/assets/375ccd24-de54-436d-8871-a1e54b29c17c)
 
 
+
+---
+
+## Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/hherb/biomedmcp.git
+cd biomedmcp
+
+# Create a virtual environment
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# Install dependencies
+pip install -e .
+
+# Install dev dependencies for testing
+pip install -e ".[dev]"
+```
+
+### Requirements
+
+- Python 3.12+
+- [Ollama](https://ollama.ai/) with a compatible model (default: `phi4:latest`)
+- Optional: NCBI API key for higher PubMed rate limits (set `NCBI_API_KEY` environment variable)
+
+---
+
+## Usage
+
+### Starting the MCP Server
+
+**Network Mode (HTTP):**
+```bash
+python biomed_mcpserver.py --mode network --port 5152
+```
+
+**Local Mode (stdin/stdout):**
+```bash
+python biomed_mcpserver.py --mode local
+```
+
+### Using the Research Agent
+
+```bash
+# Interactive mode with default settings
+python AutonomicResearchAgent.py
+
+# With custom model
+python AutonomicResearchAgent.py --model llama3.2:latest
+
+# With verbose logging
+python AutonomicResearchAgent.py --verbose
+```
+
+### Using the Research Assistant
+
+```bash
+# Interactive research assistant
+python ResearchAssistant.py
+
+# Force specific approach
+python ResearchAssistant.py --force-pubmed  # Always use PubMed
+python ResearchAssistant.py --force-web     # Always use web search
+```
+
+---
+
+## Available MCP Tools
+
+| Tool | Description |
+|------|-------------|
+| `pubmed_search` | Search PubMed for articles matching a query |
+| `get_article` | Get detailed information about a specific article by PMID |
+| `get_pubmed_query_crafting_prompt` | Get a prompt to help craft optimized PubMed queries |
+| `web_search` | Search the web using DuckDuckGo |
+| `web_content` | Retrieve and process content from a URL |
+
+---
+
+## Programmatic Usage Example
+
+```python
+from MCPClient import MCPClient
+
+# Connect to the MCP server
+client = MCPClient(base_url="http://localhost:5152")
+
+# Search PubMed
+result = client.execute_tool(
+    "pubmed_search",
+    {"query": "SGLT2 inhibitors heart failure", "max_results": 5}
+)
+print(result)
+
+# Get article details
+article = client.execute_tool(
+    "get_article",
+    {"pmid": "12345678"}
+)
+print(article)
+```
+
+---
+
+## Running Tests
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=. --cov-report=html
+
+# Run specific test file
+pytest tests/test_pubmed_tools.py
+```
+
+---
+
+## Project Structure
+
+```
+biomedmcp/
+├── biomed_mcpserver.py      # MCP server (HTTP and local modes)
+├── MCPClient.py             # HTTP-based MCP client
+├── MCPLocalClient.py        # Local/subprocess MCP client
+├── AutonomicResearchAgent.py # Autonomous research agent
+├── ResearchAssistant.py     # Interactive research assistant
+├── PubMedTools.py           # PubMed API integration
+├── WebTools.py              # Web search and content tools
+├── AgentMemory.py           # Helper utilities
+├── example_clients.py       # Usage examples
+├── tests/                   # Unit tests
+└── pyproject.toml           # Project configuration
+```
